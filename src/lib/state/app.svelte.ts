@@ -189,9 +189,12 @@ class AppState {
     await this.afterAuth();
   }
 
+  welcomeStep = $state<number | null>(null);
+
   async register(code: string, username: string, displayName: string, password: string) {
     await api.redeemInvite(code, username, displayName, password);
     await this.afterAuth();
+    this.welcomeStep = 0;
   }
 
   private async afterAuth() {
@@ -205,6 +208,7 @@ class AppState {
   }
 
   async signOut() {
+    this.welcomeStep = null;
     this.unsub?.();
     this.unsub = null;
     await api.signOut();

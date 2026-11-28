@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
+  import Welcome from './Welcome.svelte';
   import Rail from './Rail.svelte';
   import Sidebar from './Sidebar.svelte';
   import Chat from './Chat.svelte';
@@ -82,6 +83,7 @@
   {/if}
 {/if}
 
+{#if app.welcomeStep !== null && !ui.modal}<Welcome />{/if}
 {#if ui.toast}<div class="toast" role="status">{ui.toast}</div>{/if}
 
 <style>

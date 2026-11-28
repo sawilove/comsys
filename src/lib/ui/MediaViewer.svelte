@@ -2,7 +2,20 @@
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
   import type { Message, Attachment } from '../api/types';
-  import Modal from './Modal.svelte';
+  import { onMount } from 'svelte';
+  import Icon from './Icon.svelte';
+  let screen: HTMLDialogElement;
+  onMount(() => {
+    screen.showModal();
+    const marker = crypto.randomUUID();
+    history.pushState({ ...history.state, comsysViewer: marker }, '');
+    const back = () => ui.close();
+    window.addEventListener('popstate', back);
+    return () => {
+      window.removeEventListener('popstate', back);
+      if (history.state?.comsysViewer === marker) history.back();
+    };
+  });
   import VideoPlayer from './VideoPlayer.svelte';
 
   let { message, attachment }: { message: Message; attachment: Attachment } = $props();
@@ -24,7 +37,10 @@
   });
 </script>
 
-<Modal title={video ? 'Видео' : 'Фото'} width={960} onclose={() => ui.close()}>
+<dialog bind:this={screen} aria-label={video ? 'Видео' : 'Фото'} oncancel={(event) => { event.preventDefault(); ui.close(); }}>
+  <header><button type="button" class="icon-btn" aria-label="Закрыть вложение" onclick={() => ui.close()}><Icon name="back" /></button>
+    <span>{app.nameOf(message.author_id, message.group_id)}</span>
+  </header>
   <div class="viewer">
     {#if failed}
       <p>Не удалось открыть вложение</p>
@@ -48,14 +64,17 @@
     </div>
   {/if}
   {#if message.body}<p class="caption">{message.body}</p>{/if}
-</Modal>
+</dialog>
 
 <style>
-  .viewer { display: grid; justify-items: center; gap: 8px; min-height: 90px; align-content: center; overflow: auto; border-radius: 12px; background: var(--bg-sunken); }
-  .photo { width: 100%; height: min(60dvh, 575px); overflow: auto; overscroll-behavior: contain; }
+  dialog[open] { position: fixed; inset: 0; margin: 0; box-sizing: border-box; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: #09090b; color: white; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  header button { color: white; }
+  .viewer { grid-template-columns: minmax(0, 1fr); flex: 1; display: grid; justify-items: center; gap: 8px; min-height: 0; align-items: center; overflow: hidden; }
+  .photo { width: 100%; height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   .photo img { display: block; object-fit: contain; }
   .photo.zoomed img { max-width: none; }
   .zoom-controls { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }
   .zoom-controls .icon-btn { font-size: 22px; }
-  .caption { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .caption { padding: 8px 16px; margin: 0; max-height: 20dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

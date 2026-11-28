@@ -1,4 +1,4 @@
-// Регистрация по инвайту. Самостоятельная регистрация в Supabase выключена,
+// Регистрация по нику с необязательным инвайтом. Самостоятельная регистрация в Supabase выключена,
 // поэтому аккаунт создаёт эта функция с правами service role.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -44,8 +44,12 @@ Deno.serve(async (req) => {
   const { data: taken } = await admin.from('profiles').select('id').eq('username', username).maybeSingle();
   if (taken) return json({ error: 'username_taken' }, 409);
 
-  const { data: grantsAdmin, error: claimErr } = await admin.rpc('claim_invite', { p_code: code });
-  if (claimErr) return json({ error: 'invalid_invite' }, 403);
+  let grantsAdmin = false;
+  if (code) {
+    const claim = await admin.rpc('claim_invite', { p_code: code });
+    if (claim.error) return json({ error: 'invalid_invite' }, 403);
+    grantsAdmin = claim.data === true;
+  }
 
   const { error: createErr } = await admin.auth.admin.createUser({
     email: `${username}@${USERNAME_EMAIL_DOMAIN}`,
@@ -55,7 +59,7 @@ Deno.serve(async (req) => {
     app_metadata: { grants_admin: grantsAdmin === true },
   });
   if (createErr) {
-    await admin.rpc('release_invite', { p_code: code });
+    if (code) await admin.rpc('release_invite', { p_code: code });
     const taken = /already|registered|exists/i.test(createErr.message);
     return json({ error: taken ? 'username_taken' : 'create_failed', detail: createErr.message }, taken ? 409 : 500);
   }
