@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>COMSYS использует микрофон для записи голосовых сообщений.</string>
+  <string>Huddle использует микрофон для записи голосовых сообщений.</string>
 </dict>
 </plist>

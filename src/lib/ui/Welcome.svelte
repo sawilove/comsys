@@ -5,7 +5,7 @@
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
 
-  const titles = ['Добро пожаловать в COMSYS', 'Выбери свой акцент', 'Каналы группы', 'Найди друзей'];
+  const titles = ['Добро пожаловать в Huddle', 'Выбери свой акцент', 'Каналы группы', 'Найди друзей'];
   const step = $derived(app.welcomeStep ?? 0);
   function next() {
     app.welcomeStep = step + 1 < titles.length ? step + 1 : null;

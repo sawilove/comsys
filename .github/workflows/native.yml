@@ -26,7 +26,7 @@ jobs:
           cache: npm
       - run: rustup toolchain install stable --profile minimal
       - run: npm ci
-      - run: npm run tauri -- icon public/favicon.svg
+      - run: npm run tauri -- icon artwork/huddle.png
       - run: npm run tauri -- build --ci --bundles nsis
       - uses: actions/upload-artifact@v4
         with:
@@ -62,7 +62,7 @@ jobs:
               text = text.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application', 1)
               path.write_text(text)
           PY
-      - run: npm run tauri -- icon public/favicon.svg
+      - run: npm run tauri -- icon artwork/huddle.png
       - run: npm run tauri -- android build --ci --debug --apk --target aarch64
       - name: Verify and name APK
         run: |
@@ -70,11 +70,11 @@ jobs:
           test -n "$apk"
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$apksigner" verify "$apk"
-          cp "$apk" COMSYS-android-arm64-preview.apk
+          cp "$apk" Huddle-android-arm64-preview.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: COMSYS-android-arm64-preview.apk
+          path: Huddle-android-arm64-preview.apk
           if-no-files-found: error
 
   ios:
@@ -90,7 +90,7 @@ jobs:
       - run: brew install xcodegen
       - run: npm ci
       - run: npm run tauri -- ios init --ci --skip-targets-install
-      - run: npm run tauri -- icon public/favicon.svg
+      - run: npm run tauri -- icon artwork/huddle.png
       - run: npm run tauri -- ios build --ci --target aarch64 --no-sign
       - name: Verify and name IPA
         run: |
@@ -98,11 +98,11 @@ jobs:
           test -n "$ipa"
           unzip -t "$ipa"
           unzip -Z1 "$ipa" | grep -E '^Payload/[^/]+\.app/Info\.plist$'
-          cp "$ipa" COMSYS-ios-unsigned.ipa
+          cp "$ipa" Huddle-ios-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: ios
-          path: COMSYS-ios-unsigned.ipa
+          path: Huddle-ios-unsigned.ipa
           if-no-files-found: error
 
   publish:
@@ -124,7 +124,7 @@ jobs:
           version=$(node -p "require('./package.json').version")
           tag="v${version}-native-preview"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "COMSYS $version · Native Preview" --prerelease --notes "Первая тестовая сборка COMSYS. Windows: установщик без подписи. Android ARM64: APK с отладочной подписью. iOS: неподписанный IPA для подписи приложением, через которое устанавливается IPA. Доступные сборки перечислены во вложениях."
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Huddle $version · Native Preview" --prerelease --notes "Первая тестовая сборка Huddle. Windows: установщик без подписи. Android ARM64: APK с отладочной подписью. iOS: неподписанный IPA для подписи приложением, через которое устанавливается IPA. Доступные сборки перечислены во вложениях."
           fi
           for asset in release-assets/*; do
             if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$(basename "$asset")"; then

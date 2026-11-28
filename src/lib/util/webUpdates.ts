@@ -1,5 +1,5 @@
 export function watchWebUpdates(onUpdate: () => void) {
-  if (!import.meta.env.PROD || __COMSYS_NATIVE__ || !('serviceWorker' in navigator)) return;
+  if (!import.meta.env.PROD || __HUDDLE_NATIVE__ || !('serviceWorker' in navigator)) return;
   const workers = navigator.serviceWorker;
   let previous = workers.controller;
   let registration: ServiceWorkerRegistration | undefined;

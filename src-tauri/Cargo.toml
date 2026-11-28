@@ -1,7 +1,7 @@
 [package]
-name = "comsys"
+name = "huddle"
 version = "0.2.2"
-description = "COMSYS messenger"
+description = "Huddle messenger"
 license = "AGPL-3.0-only"
 repository = "https://github.com/sawilove/comsys"
 edition = "2024"

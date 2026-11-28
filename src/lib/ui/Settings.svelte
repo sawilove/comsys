@@ -88,7 +88,7 @@
     <h3>О приложении</h3>
     <div class="about-brand">
       <BrandMark size={42} />
-      <div><b>COMSYS</b><div class="muted small">Версия {__COMSYS_VERSION__} · {__COMSYS_NATIVE__ ? 'Приложение' : 'Веб-версия'}</div></div>
+      <div><b>Huddle</b><div class="muted small">Версия {__HUDDLE_VERSION__} · {__HUDDLE_NATIVE__ ? 'Приложение' : 'Веб-версия'}</div></div>
     </div>
     <p class="muted small">Мессенджер с открытым исходным кодом. Лицензия AGPL‑3.0.</p>
     <div class="links">

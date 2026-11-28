@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const native = mode === 'native' || process.env.TAURI_ENV_PLATFORM !== undefined;
   return {
   base,
-  define: { __COMSYS_NATIVE__: JSON.stringify(native), __COMSYS_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.2.0') },
+  define: { __HUDDLE_NATIVE__: JSON.stringify(native), __HUDDLE_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.2.0') },
   plugins: [
     svelte(),
     !native && VitePWA({
@@ -17,10 +17,10 @@ export default defineConfig(({ mode }) => {
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'COMSYS',
-        short_name: 'COMSYS',
+        name: 'Huddle',
+        short_name: 'Huddle',
         description: 'Закрытый мессенджер для своих',
         lang: 'ru',
         theme_color: '#121218',
