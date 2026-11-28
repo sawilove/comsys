@@ -37,25 +37,25 @@
       <BrandMark size={52} />
       <div>
         <h1>COMSYS</h1>
-        <p class="muted">Закрытый мессенджер для своих</p>
+        <p class="muted">Мессенджер для общения</p>
       </div>
     </div>
 
     {#if api.kind === 'demo'}
       <div class="demo">
-        Демо-режим: сервер не подключён, всё хранится в этом браузере. Введи любой инвайт, придумай ник и пароль.
+        Демо-режим: сервер не подключён, всё хранится в этом браузере. Придумай ник и пароль.
       </div>
     {/if}
 
     <div class="tabs" role="tablist">
       <button type="button" role="tab" aria-selected={mode === 'login'} class:on={mode === 'login'} onclick={() => (mode = 'login')}>Вход</button>
-      <button type="button" role="tab" aria-selected={mode === 'invite'} class:on={mode === 'invite'} onclick={() => (mode = 'invite')}>По инвайту</button>
+      <button type="button" role="tab" aria-selected={mode === 'invite'} class:on={mode === 'invite'} onclick={() => (mode = 'invite')}>Регистрация</button>
     </div>
 
     {#if mode === 'invite'}
       <div class="field">
-        <label for="code">Код инвайта</label>
-        <input id="code" class="input" bind:value={code} placeholder="ABCD-EFGH" autocomplete="off" required />
+        <label for="code">Код приглашения (по желанию)</label>
+        <input id="code" class="input" bind:value={code} placeholder="ABCD-EFGH" autocomplete="off" />
       </div>
     {/if}
     <div class="field">
@@ -77,7 +77,7 @@
 
     <button type="submit" class="btn block" disabled={busy}>{busy ? 'Секунду…' : mode === 'login' ? 'Войти' : 'Создать аккаунт'}</button>
     <p class="hint muted">
-      {#if mode === 'login'}Нет аккаунта? Попроси инвайт у админа сети.{:else}Регистрация только по приглашению: сеть закрытая.{/if}
+      {#if mode === 'login'}Впервые здесь? Открой вкладку «Регистрация».{:else}Для регистрации достаточно ника и пароля.{/if}
     </p>
   </form>
 </div>

@@ -10,6 +10,7 @@
   let paused = $state(true);
   let muted = $state(false);
   let rate = $state(1);
+  const speeds = [1, 1.25, 1.5, 2, 0.5];
   const seekable = $derived(Number.isFinite(length) && length > 0);
 
   function togglePlayback() {
@@ -39,9 +40,7 @@
     <button type="button" class="icon-btn" aria-label={muted ? 'Включить звук' : 'Выключить звук'} onclick={() => { muted = !muted; }}>
       <Icon name={muted ? 'mute' : 'volume'} size={18} />
     </button>
-    <select aria-label="Скорость видео" bind:value={rate}>
-      <option value={0.5}>0,5×</option><option value={1}>1×</option><option value={1.5}>1,5×</option><option value={2}>2×</option>
-    </select>
+    <button type="button" class="speed" aria-label={'Скорость видео ' + rate + '×. Изменить'} onclick={() => { rate = speeds[(speeds.indexOf(rate) + 1) % speeds.length]; }}>{rate.toLocaleString('ru')}×</button>
     <button type="button" class="icon-btn" aria-label="Переключить полноэкранный режим" onclick={fullscreen}>
       <Icon name="fullscreen" size={18} />
     </button>
@@ -50,12 +49,12 @@
 
 <style>
   .player { display: grid; width: 100%; background: #09090b; color: #fff; }
-  video { display: block; width: 100%; max-height: 62dvh; object-fit: contain; min-height: 110px; }
+  video { display: block; width: 100%; max-height: calc(100dvh - 170px); object-fit: contain; min-height: 110px; }
   .player:fullscreen { grid-template-rows: minmax(0, 1fr) auto; }
   .player:fullscreen video { height: 100%; max-height: none; }
   .controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px; }
   .controls button { color: inherit; }
   input { flex: 1 1 80px; min-width: 0; accent-color: var(--accent); }
   .time { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  select { background: #242428; color: inherit; border: 0; border-radius: 6px; padding: 5px 2px; font: inherit; font-size: 13px; }
+  .speed { background: #242428; color: inherit; border: 0; border-radius: 6px; padding: 5px 2px; font: inherit; font-size: 13px; }
 </style>

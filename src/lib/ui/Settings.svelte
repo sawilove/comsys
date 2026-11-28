@@ -90,7 +90,7 @@
       <BrandMark size={42} />
       <div><b>COMSYS</b><div class="muted small">Версия {__COMSYS_VERSION__} · {__COMSYS_NATIVE__ ? 'Приложение' : 'Веб-версия'}</div></div>
     </div>
-    <p class="muted small">Закрытый мессенджер с открытым исходным кодом. Лицензия AGPL‑3.0.</p>
+    <p class="muted small">Мессенджер с открытым исходным кодом. Лицензия AGPL‑3.0.</p>
     <div class="links">
       <a href="https://github.com/sawilove/comsys" target="_blank" rel="noreferrer">Исходный код</a>
       <a href="https://github.com/sawilove/comsys/releases" target="_blank" rel="noreferrer">Скачать приложение</a>
