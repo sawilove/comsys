@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "COMSYS",
+  "productName": "Huddle",
   "version": "../package.json",
   "identifier": "io.github.sawilove.comsys",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "COMSYS",
+        "title": "Huddle",
         "width": 1040,
         "height": 720,
         "resizable": true,

@@ -113,7 +113,7 @@ export class DemoBackend implements Backend {
     const others = this.db.profiles.filter((p) => p.id !== me.id).map((p) => p.id);
     const gid = this.makeGroup('Друзья', me.id, others);
     const ch = this.db.channels.find((c) => c.group_id === gid && c.kind === 'text')!;
-    this.botSay(ch, others[0], 'Добро пожаловать в C-COMSYS! 👋', 400);
+    this.botSay(ch, others[0], 'Добро пожаловать в Huddle! 👋', 400);
     this.save();
   }
 

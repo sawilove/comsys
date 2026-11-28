@@ -36,7 +36,7 @@
     <div class="brand">
       <BrandMark size={52} />
       <div>
-        <h1>COMSYS</h1>
+        <h1>Huddle</h1>
         <p class="muted">Мессенджер для общения</p>
       </div>
     </div>
