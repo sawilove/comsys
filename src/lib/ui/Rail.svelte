@@ -41,6 +41,7 @@
     <span class="home"><Icon name="plus" size={22} /></span>
   </button>
   </div>
+  <button type="button" class="item" title="Игры · Glider" aria-label="Игры" onclick={() => ui.open({type: 'glider'})}><span class="home">✦</span></button>
   <div class="grow"></div>
   <button type="button" class="item" onclick={() => ui.open({ type: 'settings' })} title="Настройки">
     {#if app.me}<Avatar id={app.me.id} name={app.me.display_name} url={app.me.avatar_url} crop={app.me.profile?.avatarCrop} size={40} />{/if}
