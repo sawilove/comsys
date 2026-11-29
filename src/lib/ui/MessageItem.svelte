@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { challenge } from '../glider';
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
   import { profileAccent } from '../util/profile';
@@ -83,7 +84,7 @@
       {#if !continued}
         <button type="button" disabled={!author} aria-label={'Открыть профиль ' + name}
           onclick={() => ui.open({ type: 'profile', userId: m.author_id })}>
-          <Avatar id={m.author_id} name={name} url={author?.avatar_url} crop={author?.profile?.avatarCrop} color={author?.profile?.accent} size={34} />
+          <Avatar frame={author?.glider_frame} id={m.author_id} name={name} url={author?.avatar_url} crop={author?.profile?.avatarCrop} color={author?.profile?.accent} size={34} />
         </button>
       {/if}
     </div>
@@ -123,7 +124,9 @@
         {#if m.kind === 'media' && m.attachments[0]}
           <MessageMedia message={m} attachment={m.attachments[0]} />
         {/if}
-        {#if m.body}<span class="text">{#each parts as p, i}{#if i % 2}<a href={p} target="_blank" rel="noopener noreferrer">{p}</a>{:else}{p}{/if}{/each}</span>{/if}
+        {@const race = challenge(m.body)}
+        {#if race}<button class="btn ghost" onclick={() => ui.open({ type: 'glider', ...race })}>✦ Побей мой рекорд · {race.target} арок</button>
+        {:else if m.body}<span class="text">{#each parts as p, i}{#if i % 2}<a href={p} target="_blank" rel="noopener noreferrer">{p}</a>{:else}{p}{/if}{/each}</span>{/if}
       {/if}
       <span class="meta">
         {#if m.edited_at && !m.deleted_at}<span>изм.</span>{/if}

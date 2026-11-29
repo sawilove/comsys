@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
+  import Glider from './Glider.svelte';
   import Welcome from './Welcome.svelte';
   import Rail from './Rail.svelte';
   import Sidebar from './Sidebar.svelte';
@@ -84,6 +85,7 @@
 {/if}
 
 {#if app.welcomeStep !== null && !ui.modal}<Welcome />{/if}
+{#if ui.modal?.type === 'glider'}<Glider seed={ui.modal.seed} target={ui.modal.target} />{/if}
 {#if ui.toast}<div class="toast" role="status">{ui.toast}</div>{/if}
 
 <style>

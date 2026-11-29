@@ -22,7 +22,7 @@
   </div>
   <div class="body">
     <div class="avatar">
-      <Avatar id={person.id} name={person.display_name} url={person.avatar_url} crop={person.profile?.avatarCrop} size={72} {color} />
+      <Avatar frame={person.glider_frame} id={person.id} name={person.display_name} url={person.avatar_url} crop={person.profile?.avatarCrop} size={72} {color} />
       {@render imageControl?.('avatar')}
     </div>
     <strong>{person.display_name}</strong>

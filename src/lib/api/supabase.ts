@@ -94,9 +94,13 @@ export class SupabaseBackend implements Backend {
     this.urlCache.clear();
   }
 
+  async glider(action: import('../glider').GameAction, value = '', run?: string) {
+    return this.check(await this.sb.rpc('glider', { p_action: action, p_value: value, p_run: run ?? null })) as import('../glider').Wallet;
+  }
+
   async listProfiles(): Promise<Profile[]> {
     return this.check(
-      await this.sb.from('profiles').select('id,username,display_name,avatar_url,profile,status,is_admin,is_developer').order('display_name'),
+      await this.sb.from('profiles').select('id,username,display_name,avatar_url,profile,status,is_admin,is_developer,glider_frame').order('display_name'),
     ) as Profile[];
   }
 

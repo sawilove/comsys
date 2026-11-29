@@ -1,6 +1,9 @@
 // Доменные типы. Интерфейс знает только их, а не Supabase.
 
+import type { GameAction, Wallet } from '../glider';
+
 export interface Profile {
+  glider_frame?: string | null;
   id: string;
   username: string;
   display_name: string;
@@ -117,6 +120,7 @@ export interface Backend {
   redeemInvite(code: string, username: string, displayName: string, password: string): Promise<void>;
   signOut(): Promise<void>;
 
+  glider(action: GameAction, value?: string, run?: string): Promise<Wallet>;
   listProfiles(): Promise<Profile[]>;
   updateMyProfile(patch: ProfilePatch, images?: ProfileImages): Promise<void>;
   profileImageUrl(reference: string): Promise<string>;

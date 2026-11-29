@@ -1,5 +1,6 @@
 // Демо-режим: весь «сервер» живёт в браузере (localStorage), чтобы потрогать интерфейс
 // без регистрации в Supabase. Включается сам, если в .env нет ключей Supabase.
+import { frames, gateCenter, nextGate, steer, type GameAction, type Wallet } from '../glider';
 import { ulid } from 'ulid';
 import {
   ApiError,
@@ -23,6 +24,7 @@ interface DB {
   groups: Group[];
   channels: Channel[];
   members: Member[];
+  games?: Record<string, Wallet & { seed: number; played: boolean }>;
   messages: Message[];
   pins?: Record<string, string>;
 }
@@ -120,6 +122,43 @@ export class DemoBackend implements Backend {
   async signOut() {
     this.db.me = null;
     this.save();
+  }
+
+  async glider(action: GameAction, value = '', run?: string) {
+    const id = this.me();
+    const games = this.db.games ??= {};
+    const wallet = games[id] ??= { balance: 0, best: 0, owned: [], run: null, reward: null, score: null, seed: 0, played: false };
+    if (action === 'start') Object.assign(wallet, { seed: Number(value), run: uuid(), reward: null, score: null });
+    if (action === 'finish' && run !== wallet.run) throw new Error('Забег завершён');
+    if (action === 'finish' && wallet.reward === null) {
+      let y = 50, course = wallet.seed, score = 0, streak = 0, bonus = 0;
+      for (let i = 0; i < value.length; i++) {
+        y = steer(y, value[i] === '1');
+        if ((i + 1) % 16) continue;
+        const distance = Math.abs(y - gateCenter(course));
+        if (distance > 16) break;
+        score++;
+        streak = distance <= 5 ? streak + 1 : 0;
+        if (streak >= 2) bonus++;
+        course = nextGate(course);
+      }
+      wallet.reward = (score ? 8 + Math.min(score, 12) + bonus : 0) + (wallet.played ? 0 : 20);
+      wallet.played = true;
+      wallet.score = score;
+      wallet.balance += wallet.reward;
+      wallet.best = Math.max(wallet.best, score);
+    }
+    if (action === 'equip') {
+      const frame = frames.find((f) => f.id === value);
+      if (frame && !wallet.owned.includes(value)) {
+        if (wallet.balance < frame.price) throw new Error('Недостаточно Gleams');
+        wallet.balance -= frame.price;
+        wallet.owned.push(value);
+      }
+      this.db.profiles.find((p) => p.id === id)!.glider_frame = frame?.id ?? null;
+    }
+    this.save();
+    return structuredClone(wallet);
   }
 
   async listProfiles() {

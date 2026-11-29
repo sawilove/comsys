@@ -6,6 +6,7 @@ export type ModalKind =
   | { type: 'group-info'; groupId: string }
   | { type: 'profile'; userId: string }
   | { type: 'media'; message: Message; attachment: Attachment; returnToProfile?: string }
+  | { type: 'glider'; seed?: number; target?: number }
   | { type: 'settings' };
 
 class UiState {
