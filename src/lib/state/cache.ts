@@ -45,6 +45,7 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
           const r = fn(t.objectStore(store));
           t.oncomplete = () => resolve(r ? r.result : undefined);
           t.onerror = () => resolve(undefined);
+          t.onabort = () => resolve(undefined);
         } catch {
           resolve(undefined);
         }
@@ -100,6 +101,18 @@ export const cache = {
   },
   async set(key: string, value: unknown) {
     await tx('kv', 'readwrite', (s) => s.put(value, key));
+  },
+  async advanceRead(channelId: string, at: string) {
+    await tx('kv', 'readwrite', (store) => {
+      const request = store.get('read');
+      request.onsuccess = () => {
+        const read = (request.result ?? {}) as Record<string, string>;
+        if (!read[channelId] || read[channelId] < at) {
+          read[channelId] = at;
+          store.put(read, 'read');
+        }
+      };
+    });
   },
   async outbox(): Promise<OutboxItem[]> {
     return (await tx<OutboxItem[]>('outbox', 'readonly', (s) => s.getAll())) ?? [];

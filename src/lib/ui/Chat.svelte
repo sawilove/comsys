@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
+  import { calls } from '../state/calls.svelte';
   import Icon from './Icon.svelte';
   import Avatar from './Avatar.svelte';
   import PresenceLabel from './PresenceLabel.svelte';
@@ -33,6 +34,11 @@
           <PresenceLabel userId={partner.id} />
         </span>
       </button>
+      {#if calls.available}
+        <button type="button" class="icon-btn call" class:in-call={calls.room?.id === channel.id}
+          disabled={!app.online || calls.room?.id === channel.id} aria-label="Позвонить" title="Позвонить"
+          onclick={() => app.meId && calls.join(channel, app.meId, true)}><Icon name="phone" size={18} /><span>Позвонить</span></button>
+      {/if}
     {:else}
       <span class="hash"><Icon name="hash" size={22} /></span>
       <div class="t">
@@ -54,7 +60,7 @@
   header {
     display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 60px; flex: none;
     padding-top: calc(10px + env(safe-area-inset-top));
-    background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(16px);
+    background: var(--bg);
     border-bottom: 1px solid var(--border); z-index: 2;
   }
   .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
@@ -63,6 +69,9 @@
   .t span { font-size: 12.5px; }
   .hash { color: var(--text-faint); display: grid; }
   .back { display: none; margin-left: -6px; }
+  .call { display: inline-flex; justify-content: center; align-items: center; gap: 6px; width: auto; padding: 0 11px; color: var(--accent); background: var(--accent-soft); flex: none; font-size: 13px; font-weight: 600; }
+  .call:disabled { opacity: .55; cursor: default; }
+  .call.in-call { color: var(--success, var(--accent)); opacity: 1; }
   .offline { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); background: var(--bg-hover); padding: 4px 8px; border-radius: 8px; }
-  @media (max-width: 760px) { .back { display: inline-grid; } }
+  @media (max-width: 760px) { .back { display: inline-grid; } .call span { display: none; } }
 </style>

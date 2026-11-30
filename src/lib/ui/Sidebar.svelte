@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
+  import { calls } from '../state/calls.svelte';
   import Avatar from './Avatar.svelte';
   import PresenceLabel from './PresenceLabel.svelte';
   import Icon from './Icon.svelte';
@@ -66,10 +67,14 @@
       {/each}
       <div class="section">Голосовые каналы</div>
       {#each app.channelsOf(g.id).filter((c) => c.kind === 'voice') as c (c.id)}
-        <button type="button" class="chan voice" disabled title="Голосовые каналы появятся на этапе звонков">
+        <button type="button" class="chan voice" class:active={app.channelId === c.id}
+          onclick={() => {
+            void app.openChannel(c.id);
+            if (app.meId && app.online && !calls.room) void calls.join(c, app.meId);
+          }}>
           <Icon name="volume" size={18} />
           <span class="cname">{c.name}</span>
-          <span class="soon">скоро</span>
+          {#if calls.room?.id === c.id}<span class="on-air" aria-label="В голосовом канале"></span>{/if}
         </button>
       {/each}
     </div>
@@ -87,7 +92,7 @@
   .list { flex: 1; padding: 4px 8px calc(12px + env(safe-area-inset-bottom)); }
   .row { width: 100%; display: flex; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 14px; text-align: left; }
   .row:hover { background: var(--bg-hover); }
-  .row.active { background: var(--bg-active); }
+  .row.active { background: var(--accent-soft); }
   .meta { flex: 1; min-width: 0; }
   .top, .bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .top b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -96,11 +101,12 @@
   .section { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); padding: 16px 10px 6px; }
   .chan { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; color: var(--text-muted); text-align: left; }
   .chan:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
-  .chan.active { background: var(--bg-active); color: var(--text); }
+  .chan.active { background: var(--accent-soft); color: var(--text); }
   .chan.unread { color: var(--text); font-weight: 600; }
   .chan:disabled { cursor: default; opacity: .6; }
   .cname { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .soon { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--bg-hover); }
+  .on-air { width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: #43d5a3; }
+  .chan.voice.active { opacity: 1; }
   .placeholder { text-align: center; padding: 32px 12px; }
   @media (max-width: 760px) {
     .side { width: auto; flex: 1; border-right: 0; }

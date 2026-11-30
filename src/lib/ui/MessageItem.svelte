@@ -3,7 +3,7 @@
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
   import { profileAccent } from '../util/profile';
-  import type { Message } from '../api';
+  import { reactionEmoji, type Message, type Reaction, type ReactionEmoji } from '../api';
   import Avatar from './Avatar.svelte';
   import Icon from './Icon.svelte';
   import VoicePlayer from './VoicePlayer.svelte';
@@ -21,6 +21,9 @@
     oncontext,
     onreply,
     onremove,
+    reactions,
+    reactionBusy,
+    onreact,
   }: {
     m: Message;
     mine: boolean;
@@ -32,6 +35,9 @@
     oncontext: (x: number, y: number) => void;
     onreply: () => void;
     onremove: () => void;
+    reactions: Reaction[];
+    reactionBusy: boolean;
+    onreact: (emoji: ReactionEmoji) => void;
   } = $props();
 
   const sendSt = $derived(app.sendState[m.id]);
@@ -41,6 +47,10 @@
   // Ссылки кликабельны, остальное как текст (без HTML).
   const parts = $derived(m.body.split(/(https?:\/\/[^\s<]+)/g));
   const read = $derived(mine ? app.readCount(m) : 0);
+  const reactionGroups = $derived(reactionEmoji.flatMap((emoji) => {
+    const users = reactions.filter((r) => r.emoji === emoji);
+    return users.length ? [{ emoji, users }] : [];
+  }));
   let swipe = $state(0);
   let touch: { id: number; x: number; y: number; horizontal: boolean } | null = null;
   let suppressTap = false;
@@ -140,6 +150,16 @@
         {/if}
       </span>
     </div>
+    {#if !m.deleted_at && reactionGroups.length}
+      <div class="reactions" role="group" aria-label="Реакции">
+        {#each reactionGroups as { emoji, users } (emoji)}
+          <button type="button" aria-pressed={users.some((r) => r.user_id === app.meId)}
+            aria-label={emoji + ' · ' + users.length}
+            title={users.map((r) => app.nameOf(r.user_id, m.group_id)).join(', ')}
+            disabled={reactionBusy} onclick={() => onreact(emoji)}>{emoji} <span>{users.length}</span></button>
+        {/each}
+      </div>
+    {/if}
     {#if sendSt === 'failed'}
       <div class="failed">
         Не отправлено. <button type="button" onclick={() => app.retry(m.id)}>Повторить</button> · <button type="button" onclick={onremove}>Удалить</button>
@@ -158,6 +178,11 @@
 </div>
 
 <style>
+  .reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .mine .reactions { justify-content: flex-end; }
+  .reactions button { border: 1px solid var(--border); background: var(--bg-elev); border-radius: 12px; min-height: 27px; padding: 2px 7px; font-size: 13px; }
+  .reactions button:hover, .reactions button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .reactions span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .row { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; position: relative; }
   .row.continued { margin-top: 2px; }
   .row.mine { flex-direction: row-reverse; }

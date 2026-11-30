@@ -12,6 +12,8 @@ import {
   type ProfilePatch,
   type RealtimeHandlers,
   type ReadReceipt,
+  type Reaction,
+  type ReactionEmoji,
   type UserPresence,
 } from './types';
 import { MEDIA_PROVIDER, SUPABASE_ANON_KEY, SUPABASE_URL, USERNAME_EMAIL_DOMAIN } from './config';
@@ -51,7 +53,7 @@ async function functionError(error: unknown): Promise<ApiError> {
 
 export class SupabaseBackend implements Backend {
   readonly kind = 'supabase' as const;
-  private sb: SupabaseClient;
+  readonly sb: SupabaseClient;
   private urlCache = new Map<string, { url: string; until: number }>();
 
   constructor() {
@@ -257,6 +259,42 @@ export class SupabaseBackend implements Backend {
 
   async listReceipts(channelId: string) {
     return this.check(await this.sb.from('read_receipts').select('channel_id,user_id,message_id,message_at').eq('channel_id', channelId)) as ReadReceipt[];
+  }
+
+  async listMyReceipts(userId: string) {
+    const receipts: ReadReceipt[] = [];
+    for (;;) {
+      const page = this.check(await this.sb.from('read_receipts')
+        .select('channel_id,user_id,message_id,message_at').eq('user_id', userId)
+        .order('channel_id').range(receipts.length, receipts.length + 499)) as ReadReceipt[];
+      receipts.push(...page);
+      if (page.length < 500) return receipts;
+    }
+  }
+
+  async listReactions(messageIds: string[]) {
+    const result: Reaction[] = [];
+    for (let offset = 0; offset < messageIds.length; offset += 50) {
+      for (let start = 0; ; start += 500) {
+        const page = this.check(await this.sb.from('message_reactions')
+          .select('message_id,user_id,emoji,active').in('message_id', messageIds.slice(offset, offset + 50))
+          .eq('active', true).order('message_id').order('user_id').order('emoji').range(start, start + 499)) as Reaction[];
+        result.push(...page);
+        if (page.length < 500) break;
+      }
+    }
+    return result;
+  }
+
+  async setReaction(messageId: string, userId: string, emoji: ReactionEmoji, active: boolean) {
+    this.check(await this.sb.from('message_reactions').upsert({ message_id: messageId, user_id: userId, emoji, active }));
+  }
+
+  watchReactions(onChange: () => void) {
+    const channel = this.sb.channel('reactions:' + crypto.randomUUID())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, onChange)
+      .subscribe((status) => { if (status === 'SUBSCRIBED') onChange(); });
+    return () => { void this.sb.removeChannel(channel); };
   }
 
   async markMessageRead(messageId: string) {
