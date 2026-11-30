@@ -15,6 +15,8 @@ import {
   type ProfileImages,
   type ProfilePatch,
   type RealtimeHandlers,
+  type Reaction,
+  type ReactionEmoji,
 } from './types';
 import { profileImageExtension } from '../util/profile';
 
@@ -27,6 +29,7 @@ interface DB {
   games?: Record<string, Wallet & { seed: number; played: boolean }>;
   messages: Message[];
   pins?: Record<string, string>;
+  reactions?: Reaction[];
 }
 
 const KEY = 'comsys-demo-db';
@@ -57,6 +60,7 @@ export class DemoBackend implements Backend {
   readonly kind = 'demo' as const;
   private db: DB;
   private handlers = new Set<RealtimeHandlers>();
+  private reactionListeners = new Set<() => void>();
   private blobs = new Map<string, Blob>();
 
   constructor() {
@@ -88,6 +92,30 @@ export class DemoBackend implements Backend {
   }
   private wait(ms = 120) {
     return new Promise((r) => setTimeout(r, ms));
+  }
+
+  async listMyReceipts() { return []; }
+
+  async listReactions(messageIds: string[]) {
+    const ids = new Set(messageIds);
+    return (this.db.reactions ?? []).filter((r) => r.active && ids.has(r.message_id));
+  }
+
+  async setReaction(messageId: string, userId: string, emoji: ReactionEmoji, active: boolean) {
+    if (userId !== this.me() || !this.db.messages.some((m) => m.id === messageId && !m.deleted_at)) {
+      throw new ApiError('forbidden');
+    }
+    const reactions = (this.db.reactions ??= []);
+    const existing = reactions.find((r) => r.message_id === messageId && r.user_id === userId && r.emoji === emoji);
+    if (existing) existing.active = active;
+    else reactions.push({ message_id: messageId, user_id: userId, emoji, active });
+    this.save();
+    this.reactionListeners.forEach((listener) => listener());
+  }
+
+  watchReactions(onChange: () => void) {
+    this.reactionListeners.add(onChange);
+    return () => { this.reactionListeners.delete(onChange); };
   }
 
   async currentUserId() {

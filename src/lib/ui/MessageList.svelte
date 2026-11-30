@@ -3,7 +3,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
-  import { api, type Message } from '../api';
+  import { api, reactionEmoji, type Message, type Reaction, type ReactionEmoji } from '../api';
   import MessageItem from './MessageItem.svelte';
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
@@ -65,6 +65,50 @@
       node.focus({ preventScroll: true });
     } else {
       pinnedPreview = message;
+    }
+  }
+
+  let reactions = $state<Record<string, Reaction[]>>({});
+  let reactionRevision = $state(0);
+  let reactionBusy = $state<Record<string, boolean>>({});
+  const reactionIds = $derived(list.filter((m) => !m.deleted_at && !app.sendState[m.id]).map((m) => m.id).join(','));
+
+  $effect(() => api.watchReactions(() => { reactionRevision++; }));
+  $effect(() => {
+    const ids = reactionIds;
+    const revision = reactionRevision;
+    if (!ids) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await api.listReactions(ids.split(','));
+        if (cancelled || revision !== reactionRevision) return;
+        const grouped: Record<string, Reaction[]> = {};
+        for (const row of rows) (grouped[row.message_id] ??= []).push(row);
+        reactions = grouped;
+      } catch (error) {
+        if (!cancelled) console.warn('Could not fetch reactions', error);
+      }
+    }, 60);
+    return () => { cancelled = true; clearTimeout(timer); };
+  });
+
+  async function react(message: Message, emoji: ReactionEmoji) {
+    const user = app.meId;
+    if (!user || reactionBusy[message.id]) return;
+    const rows = reactions[message.id] ?? [];
+    const own = rows.some((r) => r.user_id === user && r.emoji === emoji);
+    reactionBusy[message.id] = true;
+    try {
+      await api.setReaction(message.id, user, emoji, !own);
+      const latest = (reactions[message.id] ?? []).filter((r) => r.user_id !== user || r.emoji !== emoji);
+      if (!own) latest.push({ message_id: message.id, user_id: user, emoji, active: true });
+      reactions[message.id] = latest;
+      reactionRevision++;
+    } catch (error) {
+      ui.say(describeError(error));
+    } finally {
+      delete reactionBusy[message.id];
     }
   }
 
@@ -205,12 +249,22 @@
         oncontext={(x, y) => { void openContext(m, x, y); }}
         onreply={() => { closeActions(); onreply(m); }}
         onremove={() => { closeActions(); void remove(m); }}
+        reactions={reactions[m.id] ?? []}
+        reactionBusy={!!reactionBusy[m.id]}
+        onreact={(emoji) => void react(m, emoji)}
       />
       </div>
     {/each}
   </div>
 </div>
 {#snippet actions(message: Message)}
+  <div class="reaction-picker" role="group" aria-label="Реакции">
+    {#each reactionEmoji as emoji (emoji)}
+      <button type="button" aria-label={'Реакция ' + emoji}
+        aria-pressed={!!reactions[message.id]?.some((r) => r.emoji === emoji && r.user_id === app.meId)}
+        disabled={reactionBusy[message.id]} onclick={() => { const target = message; closeActions(); void react(target, emoji); }}>{emoji}</button>
+    {/each}
+  </div>
   <div class="actions">
     {#if message.kind === 'media' && message.attachments[0]}
       <button type="button" onclick={() => {
@@ -285,6 +339,9 @@
   .day { display: flex; justify-content: center; margin: 14px 0 8px; position: sticky; top: 6px; z-index: 1; }
   .day span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bg-elev) 85%, transparent); color: var(--text-muted); backdrop-filter: blur(8px); border: 1px solid var(--border); }
   .action-preview { margin: 0 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .reaction-picker { display: flex; justify-content: space-between; gap: 2px; border-bottom: 1px solid var(--border); padding: 4px 0 8px; margin-bottom: 4px; }
+  .reaction-picker button { min-width: 30px; min-height: 40px; border-radius: 9px; font-size: 17px; }
+  .reaction-picker button:hover, .reaction-picker button[aria-pressed="true"] { background: var(--accent-soft); }
   .actions { display: grid; gap: 4px; }
   .actions button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; text-align: left; border-radius: 10px; background: var(--bg-hover); }
   .actions .remove { color: var(--danger); }

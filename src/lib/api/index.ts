@@ -4,4 +4,5 @@ import { SupabaseBackend } from './supabase';
 import type { Backend } from './types';
 
 export * from './types';
-export const api: Backend = isConfigured ? new SupabaseBackend() : new DemoBackend();
+export const supabase = isConfigured ? new SupabaseBackend() : null;
+export const api: Backend = supabase ?? new DemoBackend();

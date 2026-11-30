@@ -10,6 +10,7 @@ import { cache, type OutboxItem } from './cache';
 import { notify, playNotificationSound } from '../util/notify';
 import { messageSummary } from '../util/format';
 import { presence } from './presence.svelte';
+import { calls } from './calls.svelte';
 
 type SendState = 'sending' | 'failed';
 
@@ -123,6 +124,7 @@ class AppState {
     if (!current || current.message_at < at || (current.message_at === at && current.message_id < receipt.message_id)) {
       channel[receipt.user_id] = { ...receipt, message_at: at };
     }
+    if (receipt.user_id === this.meId) this.advanceRead(receipt.channel_id, at);
   }
 
   private async loadReceipts(channelId: string) {
@@ -136,9 +138,12 @@ class AppState {
   }
 
   seeMessages(messages: Message[]) {
-    if (!this.meId || api.kind === 'demo' || document.visibilityState !== 'visible') return;
-    const message = messages.filter((m) => m.author_id !== this.meId && this.channelId === m.channel_id).sort(byTime).at(-1);
+    if (!this.meId || document.visibilityState !== 'visible'
+      || (matchMedia('(max-width: 760px)').matches && this.mobilePane !== 'chat')) return;
+    const message = messages.filter((m) => !m.deleted_at && m.author_id !== this.meId && this.channelId === m.channel_id).sort(byTime).at(-1);
     if (!message) return;
+    this.advanceRead(message.channel_id, message.created_at);
+    if (api.kind === 'demo') return;
     const current = this.receipts[message.channel_id]?.[this.meId];
     if (current && (current.message_at > message.created_at
       || (current.message_at === message.created_at && current.message_id >= message.id))) return;
@@ -179,6 +184,9 @@ class AppState {
       this.phase = 'auth';
       return;
     }
+    const owner = await cache.get<string>('owner');
+    if (owner && owner !== this.meId) await cache.clear();
+    await cache.set('owner', this.meId);
     await this.loadFromCache();
     this.phase = 'ready';
     this.connect();
@@ -209,8 +217,12 @@ class AppState {
 
   async signOut() {
     this.welcomeStep = null;
+    calls.leave();
+    calls.stopWatchingInvites();
     this.unsub?.();
     this.unsub = null;
+    this.online = false;
+    this.wasOnline = false;
     await api.signOut();
     await cache.clear();
     for (const url of this.localBlobs.values()) URL.revokeObjectURL(url);
@@ -275,7 +287,6 @@ class AppState {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           void this.resync();
-          if (this.channelId) this.markRead(this.channelId);
         }
       });
     }
@@ -283,10 +294,19 @@ class AppState {
 
   /** Подписка уже есть: забираем всё, что пропустили, и досылаем очередь. */
   async resync() {
-    if (!this.meId) return;
+    const userId = this.meId;
+    if (!userId) return;
     this.pinsRevision++;
     try {
       await this.refreshStructure();
+      try {
+        const receipts = await api.listMyReceipts(userId);
+        if (this.meId !== userId) return;
+        for (const receipt of receipts) this.receiveReceipt(receipt);
+      } catch (error) {
+        if (this.online) console.warn('Could not sync read markers', error);
+      }
+      if (this.meId !== userId) return;
       void presence.refresh();
       if (this.channelId) void this.loadReceipts(this.channelId);
       for (const channelId of this.pendingReceipts.keys()) void this.sendReceipt(channelId);
@@ -336,11 +356,10 @@ class AppState {
       const prev = this.last[m.channel_id];
       if (!prev || prev.id === m.id || byTime(prev, m) <= 0) this.last[m.channel_id] = m;
       if (!this.cursor || m.created_at > this.cursor) this.cursor = m.created_at;
-      if (m.author_id === this.meId) this.bumpRead(m.channel_id, m.created_at);
-      else if (live && !m.edited_at && !m.deleted_at) this.maybeNotify(m);
+      if (m.author_id !== this.meId && live && !m.edited_at && !m.deleted_at
+        && m.created_at > (this.lastRead[m.channel_id] ?? '')) this.maybeNotify(m);
     }
     for (const c of touched) this.messages[c]?.sort(byTime);
-    if (this.channelId && touched.has(this.channelId) && document.visibilityState === 'visible') this.markRead(this.channelId);
     await cache.set('cursor', this.cursor);
     await cache.set('last', $state.snapshot(this.last));
     await this.recountUnread([...touched]);
@@ -359,25 +378,21 @@ class AppState {
     });
   }
 
-  private bumpRead(channelId: string, at: string) {
-    if (!this.lastRead[channelId] || at > this.lastRead[channelId]) this.lastRead[channelId] = at;
-  }
-
-  markRead(channelId: string) {
-    const l = this.last[channelId];
-    if (l) this.bumpRead(channelId, l.created_at);
-    if (this.unread[channelId]) this.unread[channelId] = 0;
-    void cache.set('read', { ...this.lastRead });
+  private advanceRead(channelId: string, at: string) {
+    if (at <= (this.lastRead[channelId] ?? '')) return;
+    this.lastRead[channelId] = at;
+    void cache.advanceRead(channelId, at);
+    void this.recountUnread([channelId]);
   }
 
   private async recountUnread(channelIds: string[]) {
-    if (!this.meId) return;
+    const userId = this.meId;
+    if (!userId) return;
     for (const id of channelIds) {
-      if (id === this.channelId && document.visibilityState === 'visible') {
-        this.unread[id] = 0;
-        continue;
-      }
-      const n = await cache.countAfter(id, this.lastRead[id] ?? '', this.meId);
+      const after = this.lastRead[id] ?? '';
+      const n = await cache.countAfter(id, after, userId);
+      if (this.meId !== userId) return;
+      if ((this.lastRead[id] ?? '') !== after) continue;
       if ((this.unread[id] ?? 0) !== n) this.unread[id] = n;
     }
   }
@@ -401,9 +416,10 @@ class AppState {
     if (!ch) return;
     if (this.groups.find((g) => g.id === ch.group_id)?.kind === 'group') this.groupId = ch.group_id;
     this.channelId = channelId;
-    if (api.kind === 'supabase') void this.loadReceipts(channelId);
     if (showOnMobile) this.mobilePane = 'chat';
     this.saveView();
+    if (ch.kind === 'voice') return;
+    if (api.kind === 'supabase') void this.loadReceipts(channelId);
     if (!this.messages[channelId]) {
       const cached = await cache.channelMessages(channelId, PAGE * 2);
       const pending = (await cache.outbox()).filter((o) => o.message.channel_id === channelId).map((o) => o.message);
@@ -411,7 +427,6 @@ class AppState {
       this.hasMore[channelId] = true;
       if (cached.length < PAGE) void this.loadOlder(channelId);
     }
-    this.markRead(channelId);
   }
 
   private saveView() {

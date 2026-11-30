@@ -93,6 +93,15 @@ export interface NetworkSnapshot {
   members: Member[];
 }
 
+export const reactionEmoji = ['👍', '❤️', '😂', '😮', '😢', '🔥'] as const;
+export type ReactionEmoji = typeof reactionEmoji[number];
+export interface Reaction {
+  message_id: string;
+  user_id: string;
+  emoji: ReactionEmoji;
+  active: boolean;
+}
+
 export interface RealtimeHandlers {
   onReceipt(receipt: ReadReceipt): void;
   onPresence(presence: UserPresence): void;
@@ -143,7 +152,11 @@ export interface Backend {
   listPins(channelId: string): Promise<Message[]>;
   setPinned(message: Message, pinned: boolean): Promise<void>;
   listReceipts(channelId: string): Promise<ReadReceipt[]>;
+  listMyReceipts(userId: string): Promise<ReadReceipt[]>;
   markMessageRead(messageId: string): Promise<void>;
+  listReactions(messageIds: string[]): Promise<Reaction[]>;
+  setReaction(messageId: string, userId: string, emoji: ReactionEmoji, active: boolean): Promise<void>;
+  watchReactions(onChange: () => void): () => void;
   listPresence(): Promise<UserPresence[]>;
   touchPresence(activeAgeSeconds: number): Promise<void>;
   sendMessage(m: NewMessage): Promise<Message>;

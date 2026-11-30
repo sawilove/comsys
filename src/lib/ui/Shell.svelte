@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { calls } from '../state/calls.svelte';
   import { app } from '../state/app.svelte';
   import { ui } from '../state/ui.svelte';
   import Glider from './Glider.svelte';
@@ -7,6 +8,8 @@
   import Rail from './Rail.svelte';
   import Sidebar from './Sidebar.svelte';
   import Chat from './Chat.svelte';
+  import CallPanel from './CallPanel.svelte';
+  import VoiceRoom from './VoiceRoom.svelte';
   import CreateGroup from './CreateGroup.svelte';
   import NewDM from './NewDM.svelte';
   import GroupInfo from './GroupInfo.svelte';
@@ -38,8 +41,18 @@
   }
 
   onMount(() => presence.track());
+  onMount(() => () => {
+    calls.leave();
+    calls.stopWatchingInvites();
+  });
+  const dmRooms = $derived(app.channels.filter((c) => c.kind === 'text' && app.groups.some((g) => g.id === c.group_id && g.kind === 'dm')));
+  $effect(() => calls.watchInvites(dmRooms, app.meId));
+  $effect(() => {
+    if (calls.room && !app.channels.some((channel) => channel.id === calls.room?.id)) calls.leave();
+  });
 </script>
 
+<div class="workspace">
 <div class="shell" class:chat-open={app.mobilePane === 'chat'}>
   <div class="nav">
     <Rail />
@@ -47,7 +60,10 @@
   </div>
   <main class="main">
     {#if app.currentChannel}
-      {#key app.channelId}<Chat />{/key}
+      {#key app.channelId}
+        {#if app.currentChannel.kind === 'voice'}<VoiceRoom channel={app.currentChannel} />
+        {:else}<Chat />{/if}
+      {/key}
     {:else}
       <div class="empty">
         <div class="bubble"><Icon name="chat" size={34} /></div>
@@ -57,6 +73,8 @@
       </div>
     {/if}
   </main>
+</div>
+<CallPanel />
 </div>
 
 {#if ui.modal?.type === 'create-group'}<CreateGroup />{/if}
@@ -89,7 +107,8 @@
 {#if ui.toast}<div class="toast" role="status">{ui.toast}</div>{/if}
 
 <style>
-  .shell { height: 100%; display: flex; overflow: hidden; }
+  .workspace { height: 100%; display: flex; flex-direction: column; }
+  .shell { flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .nav { display: flex; flex: none; height: 100%; }
   .main { flex: 1; min-width: 0; height: 100%; background: var(--chat-bg); }
   .empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px; }

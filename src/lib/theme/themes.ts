@@ -48,7 +48,14 @@ function dark(id: string, name: string, accent: string, bg: string, elev: string
 }
 
 export const THEMES: Theme[] = [
-  dark('night', 'Ночь', '#7c5cff', '#121218', '#1c1c25', '#0c0c11'),
+  dark('night', 'Ночь', '#ac95ff', '#171720', '#222230', '#0e0e15', {
+    '--text': '#f5f4fb',
+    '--text-muted': '#adaabd',
+    '--accent-text': '#20153a',
+    '--bubble-me': '#302841',
+    '--bubble-me-text': '#f5f4fb',
+    '--chat-bg': '#14141c',
+  }),
   {
     id: 'day',
     name: 'День',
